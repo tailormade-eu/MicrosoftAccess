@@ -153,6 +153,29 @@ When the add-in cannot build a client project here (missing references, a broken
 database** and compile that: delete the old modules, `LoadFromText` the new ones, edit the others in place, compile. The copy
 has its references already. Do not open the real file.
 
+## 6b. After every import into a database: export the objects again and compare
+
+Do this each time source is read into a database (MCP `vcs_import_object(s)`, *Merge Build*, *Load Selected*). "Import
+succeeded" is not proof. Seen in real projects:
+
+- a VBA statement with more than 24 line continuations (` _`): the import cut the module off at that line, and every
+  procedure after it was gone, without an error;
+- a merge build skipped a changed report; the fix was never in Access, and the next export wiped it from the source;
+- an export before (or without) a good import puts the old code back over the new code in git.
+
+Steps:
+
+1. Commit the source change **before** the import. That commit is what you compare with.
+2. Import, then compile (section 3).
+3. Move the files of the imported objects out of the source folder (git has them) and **export those objects from the
+   database** (MCP `vcs_export_object`). A normal export can leave an object's file untouched when Access did not change
+   the object, so a file that still holds your edit proves nothing. A file that had to come back from Access does.
+4. `git diff` on those files against the commit of step 1, and check that every file came back:
+   - no difference, or only what Access normalises (case, spacing, positions, version stamp): the import is good;
+   - code, a property or a whole procedure differs or is missing, or a file did not come back: **stop**. Do not commit
+     the export; `git restore` the files, find the cause, import again.
+5. Only then report the change as imported.
+
 ## 7. Updating the add-in
 
 The add-in's own repo documents it ([AGENTS.md](https://github.com/joyfullservice/msaccess-vcs-addin/blob/dev/AGENTS.md)): edit the
