@@ -163,18 +163,34 @@ succeeded" is not proof. Seen in real projects:
 - a merge build skipped a changed report; the fix was never in Access, and the next export wiped it from the source;
 - an export before (or without) a good import puts the old code back over the new code in git.
 
+The whole cycle for a change:
+
+```
+branch -> review -> database equal to main? + backup
+  -> import -> compile -> export again and compare
+  -> owner tests in Access -> merge to main
+```
+
 Steps:
 
-1. Commit the source change **before** the import. That commit is what you compare with.
-2. Import, then compile (section 3).
-3. Move the files of the imported objects out of the source folder (git has them) and **export those objects from the
-   database** (MCP `vcs_export_object`). A normal export can leave an object's file untouched when Access did not change
+1. **Branch and review before the import.** Make the change in the source files on a branch (one branch per subject) and
+   commit it. The owner reviews the diff (Git Extensions, VS Code). Nothing goes into Access before their ok: a "no" then
+   costs nothing.
+2. **Check that the database is equal to `main` for the objects you will import, and back up the `.accdb`.** On `main`, with a
+   clean working tree, export those objects from the database and look at `git diff`. A difference is work that exists only in
+   Access (or a change in git that was never imported): **stop and ask which side is right**, because the import overwrites
+   it. Report a difference you see in other objects too, and do not import those. Restore the working tree, switch back to
+   the branch.
+3. Import, then compile (section 3).
+4. Move the files of the imported objects out of the source folder (git has them) and **export those objects from the
+   database again** (MCP `vcs_export_object`). A normal export can leave an object's file untouched when Access did not change
    the object, so a file that still holds your edit proves nothing. A file that had to come back from Access does.
-4. `git diff` on those files against the commit of step 1, and check that every file came back:
+5. `git diff` on those files against the reviewed commit, and check that every file came back:
    - no difference, or only what Access normalises (case, spacing, positions, version stamp): the import is good;
    - code, a property or a whole procedure differs or is missing, or a file did not come back: **stop**. Do not commit
      the export; `git restore` the files, find the cause, import again.
-5. Only then report the change as imported.
+6. **Merge to `main` only after the owner has clicked through the change in Access.** A clean compile and an exact import
+   do not say that the button does what they want.
 
 ## 7. Updating the add-in
 

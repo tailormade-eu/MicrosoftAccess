@@ -151,7 +151,8 @@ its data, or a database built from the source starts with an empty table and the
   in the database), the next report says CHANGED LOCALLY: move the change over before you forget it.
 - New reusable code gets the `om` prefix and goes into the library, with a test and the stamp
   (`python -I scripts/libstamp.py apply`).
-- After every import into a database, export the imported objects again and compare them with the source
+- A change goes into Access in this order: branch, review by the owner, check that the database equals `main` (with a
+  backup), import, export again and compare, test by the owner, merge
   ([BUILD-AND-TEST.md, 6b](BUILD-AND-TEST.md#6b-after-every-import-into-a-database-export-the-objects-again-and-compare)).
   "Import succeeded" is not proof that the code is in Access.
 
